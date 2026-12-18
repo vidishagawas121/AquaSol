@@ -7,21 +7,24 @@ const generateToken = (id) => {
   });
 };
 
-// @desc    Admin login
+// @desc    Admin login (supports username or email)
 // @route   POST /api/auth/login
 // @access  Public
 export const login = async (req, res, next) => {
   try {
-    const { email, password } = req.body;
+    const { username, email, identifier, password } = req.body;
+    const loginId = (username || email || identifier || '').toString().trim().toLowerCase();
 
-    if (!email || !password) {
-      return res.status(400).json({ success: false, message: 'Please provide email and password' });
+    if (!loginId || !password) {
+      return res.status(400).json({ success: false, message: 'Please provide username and password' });
     }
 
-    const user = await User.findOne({ email }).select('+password');
+    const user = await User.findOne({
+      $or: [{ username: loginId }, { email: loginId }],
+    }).select('+password');
 
     if (!user || !(await user.matchPassword(password))) {
-      return res.status(401).json({ success: false, message: 'Invalid email or password' });
+      return res.status(401).json({ success: false, message: 'Invalid username or password' });
     }
 
     if (!user.isActive) {
@@ -39,6 +42,7 @@ export const login = async (req, res, next) => {
       user: {
         _id: user._id,
         name: user.name,
+        username: user.username,
         email: user.email,
         role: user.role,
       },

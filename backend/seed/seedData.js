@@ -13,6 +13,7 @@ import Testimonial from '../models/Testimonial.js';
 import GalleryItem from '../models/GalleryItem.js';
 import WebsiteSettings from '../models/WebsiteSettings.js';
 import Lead from '../models/Lead.js';
+import { DEFAULT_BLOGS } from '../config/bootstrap.js';
 
 dotenv.config();
 
@@ -24,14 +25,17 @@ const seedDB = async () => {
 
     // 1. Admin User
     await User.deleteMany();
+    const adminUsername = (process.env.ADMIN_USERNAME || 'aquasol_admin').trim().toLowerCase();
+    const adminPassword = process.env.ADMIN_PASSWORD || 'AquaSol@2026';
     await User.create({
-      name: 'Aquasol Administrator',
-      email: 'admin@aquasol.com',
-      password: 'AquaSol@2026!',
+      name: 'Aquasol Blog Admin',
+      username: adminUsername,
+      email: 'admin@aquasolenergy.in',
+      password: adminPassword,
       role: 'admin',
       isActive: true,
     });
-    console.log('[Seed] Admin user created (admin@aquasol.com / AquaSol@2026!)');
+    console.log(`[Seed] Admin user created (${adminUsername} / ${adminPassword})`);
 
     // 2. Website Settings
     await WebsiteSettings.deleteMany();
@@ -292,7 +296,7 @@ const seedDB = async () => {
       },
       {
         title: 'Annual Maintenance Contract (AMC) for Solar Water Heater',
-        marathiTitle: 'We Undertake AMC for Solar Water Heater',
+        marathiTitle: 'सोलर वॉटर हिटर वार्षिक देखभाल करार (एएमसी)',
         slug: 'solar-water-heater-amc',
         shortDescription: 'Peace of mind with scheduled quarterly servicing, priority breakdown visits, preventive maintenance, and discounted spare parts.',
         fullDescription: 'Keep your solar water heating system operating at peak performance year-round. Our AMC packages cover regular descaling visits, tube cleaning, sacrificial anode replacement, plumbing checks, electrical backup inspection, and zero emergency visit charges for societies, bungalows, and institutions.',
@@ -476,31 +480,8 @@ const seedDB = async () => {
 
     // 7. Blogs
     await Blog.deleteMany();
-    await Blog.create([
-      {
-        title: 'PM Surya Ghar Muft Bijli Yojana: Complete Step-by-Step Guide for Pune Homeowners',
-        slug: 'pm-surya-ghar-subsidy-guide-pune',
-        category: 'Government Schemes & Subsidies',
-        summary: 'Learn how to claim up to ₹78,000 direct subsidy and secure 300 free electricity units per month under the Central Government solar scheme.',
-        content: `The PM Surya Ghar: Muft Bijli Yojana has transformed rooftop solar accessibility across Maharashtra. Homeowners in Pune can now install solar panels with direct subsidy credits directly transferred to their Aadhaar-linked bank accounts.\n\n### Subsidy Breakdown\n- **1 kW System**: ₹30,000 direct subsidy (ideal for small 1-2 BHK flats)\n- **2 kW System**: ₹60,000 direct subsidy (ideal for 2-3 BHK homes)\n- **3 kW & Above**: ₹78,000 maximum direct subsidy\n\n### Why Choose an Authorized Vendor?\nTo receive the subsidy, the solar system must be installed by an authorized vendor using DCR (Domestic Content Requirement) certified modules and BIS-approved inverters. Aquasol Energy assists you throughout the MSEDCL net metering and portal approval steps.`,
-        featuredImage: '/uploads/pm_surya_ghar_family.png',
-        author: 'Aquasol Technical Editorial Team',
-        readTimeMinutes: 5,
-        tags: ['PM Surya Ghar', 'Solar Subsidy', 'Pune Solar', 'MSEDCL'],
-      },
-      {
-        title: 'Why Regular Descaling & Servicing Is Essential for Your Solar Water Heater in Pune',
-        slug: 'solar-water-heater-servicing-descaling-tips',
-        category: 'Solar Water Heater Tips',
-        summary: 'Hard water in Pune can reduce solar water heating efficiency by over 40%. Here is why regular servicing and tank maintenance saves you money.',
-        content: `Many residents notice that after 2-3 years of trouble-free operation, their solar water heater does not produce the same boiling hot water it once did. In most cases, the issue is not cloudy weather—it is hard water scale deposition.\n\n### What Happens Inside the Tubes?\nCalcium and magnesium salts form a thick white crust inside evacuated glass tubes and copper manifolds. This crust acts as a thermal insulator, preventing solar radiation from transferring into the water.\n\n### How Aquasol Helps\nOur specialized technician team performs chemical-safe descaling, replaces worn silicon seals, and performs leak testing to restore maximum heating capability.`,
-        featuredImage: '/uploads/solar_water_heater.png',
-        author: 'Aquasol Service Engineering',
-        readTimeMinutes: 4,
-        tags: ['Solar Servicing', 'Water Heater Repair', 'Pune Maintenance'],
-      },
-    ]);
-    console.log('[Seed] Blogs created');
+    await Blog.insertMany(DEFAULT_BLOGS);
+    console.log(`[Seed] ${DEFAULT_BLOGS.length} Blogs created`);
 
     // 8. Testimonials
     await Testimonial.deleteMany();

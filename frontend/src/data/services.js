@@ -95,7 +95,7 @@ export const services = [
     id: 'solar-water-heater-amc',
     slug: 'solar-water-heater-amc',
     title: 'Annual Maintenance Contract (AMC) for Solar Water Heater',
-    marathiTitle: 'We Undertake AMC for Solar Water Heater',
+    marathiTitle: 'सोलर वॉटर हिटर वार्षिक देखभाल करार (एएमसी)',
     category: 'Maintenance AMC',
     image: maintenance4Img,
     shortDescription: 'Peace of mind with scheduled quarterly servicing, priority breakdown visits, preventive maintenance, and discounted spare parts.',

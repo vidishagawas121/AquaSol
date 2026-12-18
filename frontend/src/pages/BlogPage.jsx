@@ -1,15 +1,33 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { Clock, ArrowRight, BookOpen, Search, Sparkles, Tag, ChevronRight, Calculator, PhoneCall } from 'lucide-react';
-import { blogs } from '../data';
+import { Clock, ArrowRight, BookOpen, Search, ChevronRight, Calculator, PhoneCall } from 'lucide-react';
+import { blogs as staticBlogs } from '../data';
+import { fetchPublicBlogs, normalizeBlog } from '../services/blogService';
 import SEO from '../components/SEO';
-import SectionHeading from '../components/SectionHeading';
 
 const BlogPage = () => {
+  const [blogs, setBlogs] = useState(() => staticBlogs.map(normalizeBlog));
+  const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('All');
 
-  const categories = ['All', ...new Set(blogs.map((b) => b.category))];
+  useEffect(() => {
+    let active = true;
+    fetchPublicBlogs()
+      .then((liveBlogs) => {
+        if (active && Array.isArray(liveBlogs)) {
+          setBlogs(liveBlogs);
+        }
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const categories = ['All', ...new Set(blogs.map((b) => b.category).filter(Boolean))];
 
   const filteredBlogs = blogs.filter((blog) => {
     const matchesCategory = selectedCategory === 'All' || blog.category === selectedCategory;
@@ -20,7 +38,7 @@ const BlogPage = () => {
     return matchesCategory && matchesSearch;
   });
 
-  const featuredBlog = blogs[0];
+  const featuredBlog = blogs.find((b) => b.isFeatured) || blogs[0];
 
   return (
     <div className="space-y-12 pb-16">
@@ -85,11 +103,17 @@ const BlogPage = () => {
         {selectedCategory === 'All' && !searchTerm && featuredBlog && (
           <div className="bg-white rounded-3xl overflow-hidden border border-slate-100 shadow-xl grid grid-cols-1 lg:grid-cols-12 gap-0 group">
             <div className="lg:col-span-7 relative min-h-[260px] sm:min-h-[340px] overflow-hidden bg-slate-900">
-              <img
-                src={featuredBlog.coverImage}
-                alt={featuredBlog.title}
-                className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
-              />
+              {featuredBlog.coverImage ? (
+                <img
+                  src={featuredBlog.coverImage}
+                  alt={featuredBlog.title}
+                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
+                />
+              ) : (
+                <div className="w-full h-full min-h-[260px] flex items-center justify-center bg-gradient-to-br from-brand-blue-900 to-slate-900 text-brand-amber-400">
+                  <BookOpen className="w-14 h-14 opacity-60" />
+                </div>
+              )}
               <div className="absolute top-4 left-4">
                 <span className="px-3 py-1 rounded-full bg-brand-amber-500 text-slate-950 font-extrabold text-xs uppercase tracking-wide shadow-md">
                   Featured Guide
@@ -141,7 +165,7 @@ const BlogPage = () => {
               {searchTerm ? `Search Results (${filteredBlogs.length})` : 'All Solar Articles & Guides'}
             </h2>
             <span className="text-xs text-slate-500 font-medium">
-              Showing {filteredBlogs.length} articles
+              {loading ? 'Refreshing articles...' : `Showing ${filteredBlogs.length} articles`}
             </span>
           </div>
 
@@ -165,12 +189,18 @@ const BlogPage = () => {
                 >
                   <div>
                     <div className="relative h-48 sm:h-52 bg-slate-100 overflow-hidden">
-                      <img
-                        src={blog.coverImage}
-                        alt={blog.title}
-                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                        loading="lazy"
-                      />
+                      {blog.coverImage ? (
+                        <img
+                          src={blog.coverImage}
+                          alt={blog.title}
+                          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                          loading="lazy"
+                        />
+                      ) : (
+                        <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-brand-blue-900 to-slate-900 text-brand-amber-400">
+                          <BookOpen className="w-10 h-10 opacity-60" />
+                        </div>
+                      )}
                       <div className="absolute top-3 left-3">
                         <span className="px-2.5 py-1 rounded-full bg-slate-900/80 backdrop-blur-md text-white text-[10px] font-bold border border-white/20">
                           {blog.category}

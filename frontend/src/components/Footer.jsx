@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { Phone, Mail, MapPin, Clock, ShieldCheck, Sun, ArrowRight } from 'lucide-react';
+import { Phone, Mail, MapPin, Clock, ShieldCheck, Sun, ArrowRight, Lock } from 'lucide-react';
 import WhatsAppIcon from './WhatsAppIcon';
 import { useSettings } from '../context/SettingsContext';
 import aquaLogo from '../assets/aqua_sol_logo.png';
@@ -247,7 +247,7 @@ const Footer = () => {
               </a>
             </p>
           </div>
-          <div className="flex items-center gap-3.5 text-[11px] md:text-xs">
+          <div className="flex flex-wrap items-center justify-center gap-3.5 text-[11px] md:text-xs">
             <Link to="/privacy-policy" className="hover:text-slate-300 transition">
               Privacy Policy
             </Link>
@@ -258,6 +258,15 @@ const Footer = () => {
             <span className="text-slate-700">•</span>
             <Link to="/disclaimer" className="hover:text-slate-300 transition">
               Disclaimer
+            </Link>
+            <span className="text-slate-700">•</span>
+            <Link
+              to="/admin"
+              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 text-slate-300 hover:text-brand-amber-400 border border-slate-800 transition font-semibold"
+              title="Open Blog Admin Control"
+            >
+              <Lock className="w-3 h-3 text-brand-amber-400" />
+              <span>Admin</span>
             </Link>
           </div>
         </div>

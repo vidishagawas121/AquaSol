@@ -1,7 +1,9 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
-import { Clock, ArrowRight, Share2, Tag, ChevronRight, User, Calendar, BookOpen, CheckCircle, ArrowLeft } from 'lucide-react';
-import { blogs } from '../data';
+import { Clock, Tag, ChevronRight, User, Calendar, BookOpen, ArrowLeft } from 'lucide-react';
+import { blogs as staticBlogs } from '../data';
+import { fetchPublicBlogBySlug, normalizeBlog } from '../services/blogService';
+import BlogContentRenderer from '../components/BlogContentRenderer';
 import QuoteModal from '../components/QuoteModal';
 import SEO from '../components/SEO';
 
@@ -9,140 +11,52 @@ const BlogDetailPage = () => {
   const { slug } = useParams();
   const [quoteOpen, setQuoteOpen] = useState(false);
 
-  const blog = blogs.find((b) => b.slug === slug) || blogs[0];
-  const relatedBlogs = blogs.filter((b) => b.id !== blog.id).slice(0, 3);
+  const staticNormalized = staticBlogs.map(normalizeBlog);
+  const initialMatch = staticNormalized.find((b) => b.slug === slug) || staticNormalized[0];
 
-  const parseInlineStyles = (text) => {
-    const parts = text.split(/(\*\*.*?\*\*)/g);
-    return parts.map((part, i) => {
-      if (part.startsWith('**') && part.endsWith('**')) {
-        return (
-          <strong key={i} className="font-bold text-slate-900">
-            {part.slice(2, -2)}
-          </strong>
-        );
+  const [blog, setBlog] = useState(initialMatch);
+  const [relatedBlogs, setRelatedBlogs] = useState(() =>
+    staticNormalized.filter((b) => b.id !== initialMatch?.id).slice(0, 3)
+  );
+  const [notFound, setNotFound] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    setNotFound(false);
+
+    fetchPublicBlogBySlug(slug).then(({ blog: fetchedBlog, recentBlogs }) => {
+      if (!active) return;
+      if (fetchedBlog) {
+        setBlog(fetchedBlog);
+        setRelatedBlogs(recentBlogs || []);
+      } else {
+        setNotFound(true);
       }
-      return part;
     });
-  };
 
-  const renderFormattedContent = (rawContent) => {
-    if (!rawContent) return null;
-
-    const lines = rawContent.split('\n');
-    const elements = [];
-    let currentList = [];
-    let listType = null; // 'ul' or 'ol'
-
-    const flushList = () => {
-      if (currentList.length > 0) {
-        if (listType === 'ul') {
-          elements.push(
-            <ul key={`ul-${elements.length}`} className="space-y-2.5 my-4 pl-1">
-              {currentList.map((item, idx) => (
-                <li key={idx} className="flex items-start gap-2.5 text-xs sm:text-sm text-slate-700 leading-relaxed">
-                  <CheckCircle className="w-4 h-4 text-emerald-500 shrink-0 mt-0.5" />
-                  <div>{parseInlineStyles(item)}</div>
-                </li>
-              ))}
-            </ul>
-          );
-        } else if (listType === 'ol') {
-          elements.push(
-            <div key={`ol-${elements.length}`} className="space-y-3 my-5">
-              {currentList.map((item, idx) => (
-                <div key={idx} className="flex items-start gap-3 p-3.5 sm:p-4 rounded-2xl bg-slate-50 border border-slate-100 text-xs sm:text-sm text-slate-700 leading-relaxed shadow-sm">
-                  <span className="flex items-center justify-center w-6 h-6 rounded-full bg-brand-blue-600 text-white font-bold text-xs shrink-0 mt-0.5 shadow-sm">
-                    {idx + 1}
-                  </span>
-                  <div className="pt-0.5">{parseInlineStyles(item)}</div>
-                </div>
-              ))}
-            </div>
-          );
-        }
-        currentList = [];
-        listType = null;
-      }
+    return () => {
+      active = false;
     };
+  }, [slug]);
 
-    for (let i = 0; i < lines.length; i++) {
-      const line = lines[i].trim();
-
-      if (!line) {
-        flushList();
-        continue;
-      }
-
-      // Heading 3: ### Heading
-      if (line.startsWith('### ')) {
-        flushList();
-        elements.push(
-          <h3
-            key={`h3-${i}`}
-            className="text-base sm:text-lg font-extrabold text-slate-900 mt-7 mb-3 flex items-center gap-2.5 border-b border-slate-100 pb-2"
-          >
-            <span className="w-1.5 h-4.5 bg-brand-amber-500 rounded-full inline-block shrink-0"></span>
-            <span>{line.replace('### ', '')}</span>
-          </h3>
-        );
-        continue;
-      }
-
-      // Heading 2: ## Heading
-      if (line.startsWith('## ')) {
-        flushList();
-        elements.push(
-          <h2
-            key={`h2-${i}`}
-            className="text-lg sm:text-xl font-black text-slate-900 mt-8 mb-3"
-          >
-            {line.replace('## ', '')}
-          </h2>
-        );
-        continue;
-      }
-
-      // Bullet item: * text or - text
-      if (line.startsWith('* ') || line.startsWith('- ')) {
-        if (listType && listType !== 'ul') flushList();
-        listType = 'ul';
-        currentList.push(line.replace(/^[\*\-]\s+/, ''));
-        continue;
-      }
-
-      // Numbered item: 1. text
-      if (/^\d+\.\s+/.test(line)) {
-        if (listType && listType !== 'ol') flushList();
-        listType = 'ol';
-        currentList.push(line.replace(/^\d+\.\s+/, ''));
-        continue;
-      }
-
-      // Formula block: $$\text{...}$$
-      if (line.startsWith('$$') || line.includes('\\text{')) {
-        flushList();
-        const formulaText = line.replace(/\$\$/g, '').replace(/\\text\{([^}]+)\}/g, '$1');
-        elements.push(
-          <div key={`formula-${i}`} className="my-4 p-4 rounded-2xl bg-brand-blue-50/80 border border-brand-blue-100 text-brand-blue-900 text-xs sm:text-sm font-semibold text-center shadow-inner">
-            {formulaText}
-          </div>
-        );
-        continue;
-      }
-
-      // Normal paragraph
-      flushList();
-      elements.push(
-        <p key={`p-${i}`} className="text-xs sm:text-sm text-slate-700 leading-relaxed my-3">
-          {parseInlineStyles(line)}
+  if (notFound || !blog) {
+    return (
+      <div className="min-h-[60vh] flex flex-col items-center justify-center text-center px-4 py-16 space-y-4">
+        <BookOpen className="w-12 h-12 text-slate-300" />
+        <h1 className="text-2xl font-extrabold text-slate-900">Article Not Found</h1>
+        <p className="text-sm text-slate-500 max-w-md">
+          This solar guide may have been removed or renamed. Explore our latest articles below.
         </p>
-      );
-    }
-
-    flushList();
-    return elements;
-  };
+        <Link
+          to="/blog"
+          className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-brand-blue-600 text-white text-xs font-bold hover:bg-brand-blue-700 transition"
+        >
+          <ArrowLeft className="w-4 h-4" />
+          <span>Back to All Blogs</span>
+        </Link>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-12 pb-16">
@@ -217,10 +131,8 @@ const BlogDetailPage = () => {
             <p>{blog.summary}</p>
           </div>
 
-          {/* Formatted Content */}
-          <div className="prose prose-slate max-w-none">
-            {renderFormattedContent(blog.content)}
-          </div>
+          {/* Formatted Content (including inline pictures) */}
+          <BlogContentRenderer content={blog.content} />
 
           {/* Tags */}
           {blog.tags?.length > 0 && (
@@ -285,11 +197,17 @@ const BlogDetailPage = () => {
                   className="bg-white rounded-2xl overflow-hidden border border-slate-100 shadow-sm hover:shadow-md transition flex flex-col justify-between"
                 >
                   <div className="h-32 bg-slate-100 overflow-hidden">
-                    <img
-                      src={rel.coverImage}
-                      alt={rel.title}
-                      className="w-full h-full object-cover hover:scale-105 transition-transform duration-300"
-                    />
+                    {rel.coverImage ? (
+                      <img
+                        src={rel.coverImage}
+                        alt={rel.title}
+                        className="w-full h-full object-cover hover:scale-105 transition-transform duration-300"
+                      />
+                    ) : (
+                      <div className="w-full h-full flex items-center justify-center bg-slate-900 text-brand-amber-400">
+                        <BookOpen className="w-7 h-7 opacity-60" />
+                      </div>
+                    )}
                   </div>
                   <div className="p-4 space-y-2 flex-grow flex flex-col justify-between">
                     <div>

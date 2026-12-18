@@ -20,6 +20,7 @@ import ProjectsPage from './pages/ProjectsPage';
 import ProjectDetailPage from './pages/ProjectDetailPage';
 import BlogPage from './pages/BlogPage';
 import BlogDetailPage from './pages/BlogDetailPage';
+import AdminBlogPage from './pages/AdminBlogPage';
 import ContactPage from './pages/ContactPage';
 import { PrivacyPolicyPage, TermsPage, DisclaimerPage } from './pages/LegalPages';
 
@@ -49,6 +50,8 @@ export default function App() {
     <>
       <ScrollToTop />
       <Routes>
+        <Route path="/admin" element={<AdminBlogPage />} />
+        <Route path="/admin/login" element={<AdminBlogPage />} />
         <Route element={<PublicLayout />}>
           <Route path="/" element={<HomePage />} />
           <Route path="/about" element={<AboutPage />} />

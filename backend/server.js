@@ -67,6 +67,7 @@ try {
 }
 
 import connectDB from './config/db.js';
+import { bootstrapDefaultData } from './config/bootstrap.js';
 import { notFound, errorHandler } from './middleware/errorMiddleware.js';
 import { apiLimiter } from './middleware/rateLimiter.js';
 
@@ -95,7 +96,9 @@ const MAX_BODY_SIZE = process.env.MAX_BODY_SIZE || '10mb';
 
 // Connect to Database on startup (only if MONGODB_URI is configured)
 if (process.env.MONGODB_URI) {
-  connectDB();
+  connectDB().then((conn) => {
+    if (conn) bootstrapDefaultData();
+  });
 } else {
   console.log('[Aquasol Backend] Running in zero-database standalone mode (no MongoDB required).');
 }
@@ -163,7 +166,8 @@ if (NODE_ENV === 'development') {
 app.use(async (req, res, next) => {
   if (req.path === '/api/health' || !process.env.MONGODB_URI) return next();
   try {
-    await connectDB();
+    const conn = await connectDB();
+    if (conn) await bootstrapDefaultData();
   } catch (err) {
     console.error('[DB Middleware Connection Error]:', err.message);
   }

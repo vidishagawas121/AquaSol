@@ -1,13 +1,26 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { Clock, ArrowRight, BookOpen, Sparkles, Tag, ChevronRight } from 'lucide-react';
-import { blogs } from '../data';
-import SectionHeading from './SectionHeading';
+import { Clock, ArrowRight, BookOpen, ChevronRight } from 'lucide-react';
+import { blogs as staticBlogs } from '../data';
+import { fetchPublicBlogs, normalizeBlog } from '../services/blogService';
 
 const BlogSection = ({ limit = 3, showHeader = true }) => {
+  const [blogs, setBlogs] = useState(() => staticBlogs.map(normalizeBlog));
   const [selectedCategory, setSelectedCategory] = useState('All');
 
-  const categories = ['All', ...new Set(blogs.map((b) => b.category))];
+  useEffect(() => {
+    let active = true;
+    fetchPublicBlogs().then((liveBlogs) => {
+      if (active && Array.isArray(liveBlogs)) {
+        setBlogs(liveBlogs);
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const categories = ['All', ...new Set(blogs.map((b) => b.category).filter(Boolean))];
 
   const filteredBlogs = selectedCategory === 'All'
     ? blogs
@@ -69,12 +82,18 @@ const BlogSection = ({ limit = 3, showHeader = true }) => {
             <div>
               {/* Cover Image */}
               <div className="relative h-48 sm:h-52 bg-slate-100 overflow-hidden">
-                <img
-                  src={blog.coverImage}
-                  alt={blog.title}
-                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                  loading="lazy"
-                />
+                {blog.coverImage ? (
+                  <img
+                    src={blog.coverImage}
+                    alt={blog.title}
+                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                    loading="lazy"
+                  />
+                ) : (
+                  <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-brand-blue-900 to-slate-900 text-brand-amber-400">
+                    <BookOpen className="w-10 h-10 opacity-60" />
+                  </div>
+                )}
                 <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-60 group-hover:opacity-40 transition-opacity" />
                 
                 {/* Category Badge */}

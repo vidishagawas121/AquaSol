@@ -865,7 +865,7 @@ const HomePage = () => {
               <div className="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center font-bold">
                 <Award className="w-5 h-5" />
               </div>
-              <h4 className="font-bold text-slate-900 text-base">We Undertake AMC</h4>
+              <h4 className="font-bold text-slate-900 text-base">वार्षिक देखभाल करार (एएमसी)</h4>
               <p className="text-xs font-semibold text-brand-blue-700">Annual Maintenance Contracts</p>
               <p className="text-xs text-slate-600 leading-relaxed">
                 Scheduled quarterly preventive visits, sacrificial anode renewal, priority breakdown attendance, and zero callout fees.
