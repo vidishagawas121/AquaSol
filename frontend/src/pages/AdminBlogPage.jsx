@@ -222,11 +222,74 @@ const AdminBlogPage = () => {
     setEditorTab('write');
   };
 
+  const compressImageIfNeeded = (file) =>
+    new Promise((resolve) => {
+      // Skip SVG, GIF (keep animation), or already-small files (< 350 KB)
+      if (
+        !file ||
+        !file.type?.startsWith('image/') ||
+        file.type === 'image/svg+xml' ||
+        file.type === 'image/gif' ||
+        file.size <= 350 * 1024
+      ) {
+        resolve(file);
+        return;
+      }
+
+      const objectUrl = URL.createObjectURL(file);
+      const img = new Image();
+      img.onload = () => {
+        URL.revokeObjectURL(objectUrl);
+        const maxDim = 1600;
+        let { width, height } = img;
+        if (width > maxDim || height > maxDim) {
+          if (width >= height) {
+            height = Math.round((height * maxDim) / width);
+            width = maxDim;
+          } else {
+            width = Math.round((width * maxDim) / height);
+            height = maxDim;
+          }
+        }
+
+        const canvas = document.createElement('canvas');
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) {
+          resolve(file);
+          return;
+        }
+        ctx.drawImage(img, 0, 0, width, height);
+
+        const outType = file.type === 'image/png' ? 'image/webp' : 'image/jpeg';
+        const outExt = outType === 'image/webp' ? '.webp' : '.jpg';
+        canvas.toBlob(
+          (blob) => {
+            if (!blob || blob.size >= file.size) {
+              resolve(file);
+              return;
+            }
+            const baseName = file.name.replace(/\.[^.]+$/, '') || 'blog-image';
+            resolve(new File([blob], `${baseName}${outExt}`, { type: outType }));
+          },
+          outType,
+          0.84
+        );
+      };
+      img.onerror = () => {
+        URL.revokeObjectURL(objectUrl);
+        resolve(file);
+      };
+      img.src = objectUrl;
+    });
+
   const uploadImageFile = async (file) => {
+    const preparedFile = await compressImageIfNeeded(file);
     const formData = new FormData();
-    formData.append('file', file);
+    formData.append('file', preparedFile);
     const { data } = await api.post('/uploads', formData, {
-      headers: { 'Content-Type': 'multipart/form-data' },
+      timeout: 60000,
     });
     if (!data?.success || !data.url) {
       throw new Error(data?.message || 'Image upload failed');
@@ -1394,7 +1457,7 @@ const AdminBlogPage = () => {
                     Upload New Picture from Computer / Phone
                   </p>
                   <p className="text-[11px] text-brand-blue-700">
-                    Supports JPG, PNG, WEBP, GIF (max 5 MB)
+                    Supports JPG, PNG, WEBP, GIF (auto-compressed, max 10 MB)
                   </p>
                 </div>
                 <input

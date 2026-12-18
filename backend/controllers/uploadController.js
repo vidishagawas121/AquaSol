@@ -34,7 +34,7 @@ const fileFilter = (req, file, cb) => {
 
 export const upload = multer({
   storage: multer.memoryStorage(),
-  limits: { fileSize: 5 * 1024 * 1024 }, // 5MB
+  limits: { fileSize: 10 * 1024 * 1024 }, // 10MB
   fileFilter,
 });
 
@@ -50,23 +50,30 @@ export const handleFileUpload = async (req, res, next) => {
 
     // Store in MongoDB Media collection when DB is connected (persists across serverless cold starts)
     if (mongoose.connection.readyState === 1) {
-      const media = await Media.create({
-        filename,
-        originalName: req.file.originalname,
-        mimeType: req.file.mimetype || 'image/jpeg',
-        size: req.file.size,
-        data: req.file.buffer,
-      });
+      try {
+        const media = await Media.create({
+          filename,
+          originalName: req.file.originalname,
+          mimeType: req.file.mimetype || 'image/jpeg',
+          size: req.file.size,
+          data: req.file.buffer,
+        });
 
-      return res.status(200).json({
-        success: true,
-        message: 'Image uploaded successfully',
-        url: `/api/uploads/media/${media._id}`,
-        id: media._id,
-        filename: media.filename,
-        originalName: media.originalName,
-        size: media.size,
-      });
+        return res.status(200).json({
+          success: true,
+          message: 'Image uploaded successfully',
+          url: `/api/uploads/media/${media._id}`,
+          id: media._id,
+          filename: media.filename,
+          originalName: media.originalName,
+          size: media.size,
+        });
+      } catch (dbErr) {
+        if (process.env.VERCEL) {
+          throw dbErr;
+        }
+        console.warn('[Uploads] MongoDB save failed, falling back to local disk:', dbErr.message);
+      }
     }
 
     // Fallback to local filesystem when running without DB

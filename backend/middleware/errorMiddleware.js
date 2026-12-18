@@ -21,6 +21,15 @@ export const errorHandler = (err, req, res, next) => {
     message = `Duplicate value entered for ${field}. Please use another value.`;
   }
 
+  // Handle Multer upload errors
+  if (err.name === 'MulterError') {
+    statusCode = 400;
+    message =
+      err.code === 'LIMIT_FILE_SIZE'
+        ? 'Image is too large. Maximum allowed size is 10 MB.'
+        : err.message;
+  }
+
   // Handle Validation error
   if (err.name === 'ValidationError') {
     statusCode = 400;
