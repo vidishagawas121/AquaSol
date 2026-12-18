@@ -120,6 +120,10 @@ const configuredClients = rawClientUrls
   : [];
 
 const allowedOrigins = [
+  'https://aquasolenergy.in',
+  'https://www.aquasolenergy.in',
+  'http://aquasolenergy.in',
+  'http://www.aquasolenergy.in',
   'http://localhost:5173',
   'http://127.0.0.1:5173',
   'http://localhost:3000',
@@ -132,13 +136,15 @@ app.use(
       // Allow requests with no origin (e.g. mobile apps, server-to-server, curl, postman)
       if (!origin) return callback(null, true);
 
-      // Allow explicitly configured origins
-      if (allowedOrigins.includes(origin)) {
+      const normalizedOrigin = origin.replace(/\/+$/, '');
+
+      // Allow explicitly configured & production origins
+      if (allowedOrigins.includes(normalizedOrigin)) {
         return callback(null, true);
       }
 
-      // Allow any Vercel deployment preview / production domain (*.vercel.app)
-      if (origin.endsWith('.vercel.app')) {
+      // Allow aquasolenergy.in subdomains and any Vercel deployment preview / production domain (*.vercel.app)
+      if (normalizedOrigin.endsWith('.aquasolenergy.in') || normalizedOrigin.endsWith('.vercel.app')) {
         return callback(null, true);
       }
 
@@ -150,6 +156,8 @@ app.use(
       callback(new Error(`Origin ${origin} not allowed by CORS`));
     },
     credentials: true,
+    methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+    allowedHeaders: ['Content-Type', 'Authorization'],
   })
 );
 
